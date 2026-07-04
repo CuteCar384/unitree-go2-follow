@@ -15,8 +15,8 @@ def generate_launch_description():
 
     cloud_in_arg = DeclareLaunchArgument(
         'cloud_in',
-        default_value='/utlidar/cloud_base',
-        description='GO2 3D lidar input (/utlidar/cloud_base or /utlidar/cloud_deskewed)',
+        default_value='/utlidar/cloud_deskewed',
+        description='GO2 3D lidar input (/utlidar/cloud_deskewed or /utlidar/cloud_base)',
     )
 
     return LaunchDescription([

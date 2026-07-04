@@ -23,7 +23,7 @@ def generate_launch_description():
         description='Allow publishing cmd_vel (set true after target is set)',
     )
     cloud_in_arg = DeclareLaunchArgument(
-        'cloud_in', default_value='/utlidar/cloud_base',
+        'cloud_in', default_value='/utlidar/cloud_deskewed',
         description='GO2 lidar cloud topic',
     )
     use_sdk_arg = DeclareLaunchArgument(

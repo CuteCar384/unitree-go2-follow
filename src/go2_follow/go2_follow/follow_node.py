@@ -1,4 +1,4 @@
-"""GO2 follow node: subscribe /scan, publish /cmd_vel (jie_deamon-style)."""
+"""GO2 follow node: subscribe /scan, publish /cmd_vel with cluster tracking."""
 
 from __future__ import annotations
 
@@ -12,7 +12,14 @@ from sensor_msgs.msg import LaserScan
 from std_msgs.msg import Bool, String
 from std_srvs.srv import SetBool, Trigger
 
-from go2_follow.lidar_tracker import FOLLOW_DIST, RECTANGLE_WIDTH, FollowState, LidarTracker
+from go2_follow.lidar_tracker import (
+    FOLLOW_DIST,
+    RECTANGLE_WIDTH,
+    ControlConfig,
+    FollowState,
+    LidarTracker,
+)
+from go2_follow.target_tracker import TrackerConfig
 
 
 class FollowNode(Node):
@@ -25,6 +32,28 @@ class FollowNode(Node):
         self.declare_parameter('cmd_vel_topic', '/cmd_vel')
         self.declare_parameter('target_x', FOLLOW_DIST)
         self.declare_parameter('target_y', 0.0)
+        self.declare_parameter('follow_dist', FOLLOW_DIST)
+        self.declare_parameter('dbscan_eps', 0.12)
+        self.declare_parameter('dbscan_min_pts', 4)
+        self.declare_parameter('predict_lead', 0.12)
+        self.declare_parameter('kp_dist', 0.75)
+        self.declare_parameter('kd_dist', 0.35)
+        self.declare_parameter('kp_angle', 1.15)
+        self.declare_parameter('kd_angle', 0.25)
+
+        self._follow_dist = float(self.get_parameter('follow_dist').value)
+        tracker_cfg = TrackerConfig(
+            dbscan_eps=float(self.get_parameter('dbscan_eps').value),
+            dbscan_min_pts=int(self.get_parameter('dbscan_min_pts').value),
+            predict_lead=float(self.get_parameter('predict_lead').value),
+        )
+        control_cfg = ControlConfig(
+            follow_dist=self._follow_dist,
+            kp_dist=float(self.get_parameter('kp_dist').value),
+            kd_dist=float(self.get_parameter('kd_dist').value),
+            kp_angle=float(self.get_parameter('kp_angle').value),
+            kd_angle=float(self.get_parameter('kd_angle').value),
+        )
 
         self._state = FollowState(
             active=bool(self.get_parameter('active').value),
@@ -32,7 +61,7 @@ class FollowNode(Node):
             target_x=float(self.get_parameter('target_x').value),
             target_y=float(self.get_parameter('target_y').value),
         )
-        self._tracker = LidarTracker(self._state)
+        self._tracker = LidarTracker(self._state, tracker_cfg, control_cfg)
 
         scan_topic = self.get_parameter('scan_topic').value
         cmd_vel_topic = self.get_parameter('cmd_vel_topic').value
@@ -51,9 +80,9 @@ class FollowNode(Node):
         self.create_service(Trigger, '/follow/stop', self._stop_srv)
 
         self.get_logger().info(
-            'GO2 follow ready. '
-            'Services: /follow/start, /follow/stop, /follow/set_active, /follow/set_move. '
-            'Topics: /follow/target (geometry_msgs/Point), /follow/active, /follow/enable_move'
+            'GO2 follow ready (cluster tracking + PID). '
+            'Services: /follow/start, /follow/stop. '
+            'Topics: /follow/target, /follow/telemetry'
         )
 
     def _scan_cb(self, msg: LaserScan) -> None:
@@ -81,12 +110,20 @@ class FollowNode(Node):
             'is_moving_enabled': self._state.moving_enabled,
             'is_active': self._state.active,
             'mode': 1,
+            'tracking_status': self._state.tracking_status,
+            'target_velocity': {
+                'vx': round(self._state.target_vx, 3),
+                'vy': round(self._state.target_vy, 3),
+            },
+            'lost_frames': self._state.lost_frames,
+            'search_radius': round(self._state.search_radius, 3),
             'velocity': {
                 'vx': round(self._last_cmd.linear.x, 3),
                 'vy': round(self._last_cmd.linear.y, 3),
                 'wz': round(self._last_cmd.angular.z, 3),
             },
             'rectangle_width': RECTANGLE_WIDTH,
+            'follow_dist': self._follow_dist,
             'points': sampled,
         }
         self._telemetry_pub.publish(String(data=json.dumps(payload)))
@@ -100,8 +137,7 @@ class FollowNode(Node):
         self.get_logger().info(f'follow moving_enabled={msg.data}')
 
     def _target_cb(self, msg: Point) -> None:
-        self._state.target_x = msg.x
-        self._state.target_y = msg.y
+        self._tracker.reset_target(msg.x, msg.y)
         self.get_logger().info(f'follow target=({msg.x:.2f}, {msg.y:.2f})')
 
     def _set_active_srv(self, request: SetBool.Request, response: SetBool.Response):

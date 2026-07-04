@@ -22,7 +22,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GO2_FOLLOW_WS="${GO2_FOLLOW_WS:-${SCRIPT_DIR}}"
 GO2_FOLLOW_WS="$(cd "${GO2_FOLLOW_WS}" && pwd)"
 
-CLOUD_IN="${GO2_FOLLOW_CLOUD_IN:-/utlidar/cloud_base}"
+CLOUD_IN="${GO2_FOLLOW_CLOUD_IN:-/utlidar/cloud_deskewed}"
 BIND_HOST="${GO2_FOLLOW_BIND_HOST:-0.0.0.0}"
 ACTIVE="true"
 MOVING_ENABLED="false"

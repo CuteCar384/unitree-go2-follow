@@ -16,7 +16,7 @@ setup(
         ('share/' + package_name + '/web', [f for f in glob('web/*') if os.path.isfile(f)]),
         ('share/' + package_name + '/web/icon', glob('web/icon/*.png')),
     ],
-    install_requires=['setuptools'],
+    install_requires=['setuptools', 'numpy'],
     zip_safe=True,
     maintainer='unitree',
     maintainer_email='unitree@todo.todo',
