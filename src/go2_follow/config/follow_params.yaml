@@ -1,0 +1,73 @@
+cloud_accumulation:
+  ros__parameters:
+    cloud_in: /utlidar/cloud_base
+    cloud_out: /go2_follow/cloud_accumulated
+    max_clouds: 25
+    publish_rate: 10.0
+    min_height: 0.1
+    max_height: 0.5
+    output_frame: base_link
+
+pointcloud_to_laserscan_node:
+  ros__parameters:
+    target_frame: base_link
+    transform_tolerance: 0.05
+    min_height: 0.1
+    max_height: 0.5
+    angle_min: -3.14159
+    angle_max: 3.14159
+    angle_increment: 0.0087
+    scan_time: 0.1
+    range_min: 0.05
+    range_max: 10.0
+    use_inf: true
+    inf_epsilon: 1.0
+
+go2_follow:
+  ros__parameters:
+    active: true
+    moving_enabled: false
+    scan_topic: /scan
+    cmd_vel_topic: /cmd_vel
+    target_x: 0.65
+    target_y: 0.0
+
+go2_follow_web:
+  ros__parameters:
+    enable_web: true
+    bind_host: 0.0.0.0
+    http_port: 8080
+    ws_port: 8890
+    cmd_vel_topic: /cmd_vel
+
+go2_sdk_bridge:
+  ros__parameters:
+    sport_transport: ros
+    dds_domain: 0
+    network_interface: ''
+    rate: 30.0
+    cmd_vel_timeout: 0.5
+    allow_reverse: true
+    allow_lateral: true
+    min_linear_speed: 0.0
+    min_lateral_speed: 0.0
+    min_angular_speed: 0.0
+    zero_epsilon: 0.03
+    enable_motion_switcher: false
+    enable_obstacles_avoid: false
+    enable_robot_state: false
+    enable_vui: false
+    enable_video: false
+    auto_release_motion_mode: false
+
+sport_ctrl:
+  ros__parameters:
+    rate: 50.0
+    cmd_vel_timeout: 0.25
+    log_level: info
+    min_linear_speed: 0.15
+    min_lateral_speed: 0.15
+    allow_lateral: true
+    min_angular_speed: 0.15
+    zero_epsilon: 0.02
+    allow_reverse_in_recovery: true
